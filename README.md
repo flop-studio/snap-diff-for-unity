@@ -45,7 +45,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 2. Click the **`+`** button in the top-left corner and select **Add package from git URL...**.
 3. Paste the pinned release URL (`v0.1.0-beta.2`):
    ```text
-   https://github.com/only7days5221-tech/UnitySceneVisualDiff.git#v0.1.0-beta.2
+   https://github.com/flop-studio/unity-snap-diff.git#v0.1.0-beta.2
    ```
    *(Or omit `#v0.1.0-beta.2` to track the latest `main` branch.)*
 4. Click **Add**.
