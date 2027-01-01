@@ -7,13 +7,24 @@ namespace SceneVisualDiff
 {
     /// <summary>
     /// Standard camera angles captured for each scene snapshot.
+    /// SceneView is appended at the end to preserve enum compatibility with earlier snapshots.
     /// </summary>
     public enum CameraAngle
     {
         Front = 0,
         Back = 1,
         Top = 2,
-        Perspective = 3
+        Perspective = 3,
+        SceneView = 4
+    }
+
+    /// <summary>
+    /// Determines how the 4 auto-orbit cameras (Front, Back, Top, Perspective) are framed.
+    /// </summary>
+    public enum CaptureFramingMode
+    {
+        SceneViewPivot = 0,
+        SmartBounds = 1
     }
 
     /// <summary>
@@ -31,6 +42,7 @@ namespace SceneVisualDiff
         public List<string> captureAngles = new List<string>();
         public List<string> capturePaths = new List<string>();
         public bool usedSceneViewFallback;
+        public string framingMode;
         public string note;
 
         /// <summary>
@@ -47,32 +59,65 @@ namespace SceneVisualDiff
                 }
             }
 
-            int index = (int)angle;
-            if (index >= 0 && index < capturePaths.Count)
+            // Legacy positional fallback only for the original 4 angles when angle names are absent
+            if (captureAngles.Count == 0 && angle != CameraAngle.SceneView)
             {
-                return capturePaths[index];
+                int index = (int)angle;
+                if (index >= 0 && index < capturePaths.Count)
+                {
+                    return capturePaths[index];
+                }
             }
 
             return null;
         }
 
         /// <summary>
-        /// Formatted label used in Editor dropdowns.
+        /// Returns a concise time string (HH:mm:ss) extracted from timestamp.
+        /// </summary>
+        public string GetShortTime()
+        {
+            if (string.IsNullOrEmpty(timestamp))
+            {
+                return id ?? string.Empty;
+            }
+
+            if (DateTime.TryParse(timestamp, out DateTime parsed))
+            {
+                return parsed.ToString("HH:mm:ss");
+            }
+
+            int spaceIndex = timestamp.LastIndexOf(' ');
+            if (spaceIndex >= 0 && spaceIndex < timestamp.Length - 1)
+            {
+                return timestamp.Substring(spaceIndex + 1);
+            }
+
+            return timestamp;
+        }
+
+        /// <summary>
+        /// Compact dropdown label in "[HH:mm:ss] Note" format so notes never get truncated.
         /// </summary>
         public string GetDisplayLabel()
         {
-            string label = string.IsNullOrEmpty(timestamp) ? id : timestamp;
-            if (!string.IsNullOrEmpty(sceneName))
-            {
-                label = $"{label}  [{sceneName}]";
-            }
-
+            string shortTime = GetShortTime();
             if (!string.IsNullOrEmpty(note))
             {
-                label = $"{label} - {note}";
+                return $"[{shortTime}] {note}";
             }
 
-            return label;
+            return $"[{shortTime}] (no note)";
+        }
+
+        /// <summary>
+        /// Full metadata tooltip text for dropdowns and rollback confirmation labels.
+        /// </summary>
+        public string GetTooltip()
+        {
+            string noteLine = string.IsNullOrEmpty(note) ? "(no note)" : note;
+            string framingLine = string.IsNullOrEmpty(framingMode) ? "Default" : framingMode;
+            return $"Note: {noteLine}\nTime: {timestamp}\nScene: {scenePath}\nFraming: {framingLine}\nID: {id}";
         }
     }
 

@@ -8,33 +8,59 @@ using UnityEngine.SceneManagement;
 namespace SceneVisualDiff
 {
     /// <summary>
-    /// EditorWindow for capturing scene snapshots, comparing Before/After images across 4 camera angles
-    /// with a real-time Clip Rect split slider, and rolling back the scene in one click.
+    /// EditorWindow for capturing scene snapshots, comparing Before/After images across 5 camera views
+    /// (including exact Scene View) with a real-time Clip Rect split slider, and rolling back safely.
     /// </summary>
     public class SceneVisualDiffWindow : EditorWindow
     {
-        private static readonly string[] AngleTabLabels = { "Front", "Back", "Top", "Perspective" };
+        private static readonly CameraAngle[] TabAngles =
+        {
+            CameraAngle.SceneView,
+            CameraAngle.Front,
+            CameraAngle.Back,
+            CameraAngle.Top,
+            CameraAngle.Perspective
+        };
+
+        private static readonly string[] AngleTabLabels =
+        {
+            "Scene View",
+            "Front",
+            "Back",
+            "Top",
+            "Perspective"
+        };
+
+        private static readonly string[] FramingLabels =
+        {
+            "Scene View Pivot",
+            "Smart Bounds"
+        };
 
         private readonly List<SceneVisualDiffSnapshot> _snapshots = new List<SceneVisualDiffSnapshot>();
         private readonly Dictionary<string, Texture2D> _textureCache = new Dictionary<string, Texture2D>();
 
-        private string[] _snapshotLabels = Array.Empty<string>();
+        private GUIContent[] _snapshotPopupItems = Array.Empty<GUIContent>();
         private int _beforeIndex;
         private int _afterIndex;
-        private int _selectedAngleIndex = (int)CameraAngle.Perspective;
+        private int _selectedTabIndex; // Defaults to Scene View (index 0)
+        private CaptureFramingMode _framingMode = CaptureFramingMode.SceneViewPivot;
         private float _splitRatio = 0.5f;
         private bool _showAllScenes;
         private bool _isDraggingSplit;
         private string _snapshotNote = string.Empty;
 
-        private GUIStyle _badgeStyle;
+        private GUIStyle _badgeTextStyle;
+        private GUIStyle _handleTextStyle;
         private GUIStyle _centeredHintStyle;
+        private GUIStyle _percentReadoutStyle;
+        private GUIStyle _rollbackHintStyle;
 
         [MenuItem("Tools/Scene Visual Diff")]
         public static void ShowWindow()
         {
             var window = GetWindow<SceneVisualDiffWindow>("Scene Visual Diff");
-            window.minSize = new Vector2(680f, 500f);
+            window.minSize = new Vector2(720f, 520f);
             window.Show();
         }
 
@@ -58,6 +84,7 @@ namespace SceneVisualDiff
             EnsureStyles();
 
             DrawTopToolbar();
+            DrawCaptureBar();
             DrawCompareControls();
             DrawAngleTabs();
             DrawComparisonViewport();
@@ -66,12 +93,23 @@ namespace SceneVisualDiff
 
         private void EnsureStyles()
         {
-            if (_badgeStyle == null)
+            if (_badgeTextStyle == null)
             {
-                _badgeStyle = new GUIStyle(EditorStyles.miniBoldLabel)
+                _badgeTextStyle = new GUIStyle(EditorStyles.miniBoldLabel)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = Color.white }
+                    fontSize = 10,
+                    normal = { textColor = new Color(0.94f, 0.95f, 0.97f, 0.95f) }
+                };
+            }
+
+            if (_handleTextStyle == null)
+            {
+                _handleTextStyle = new GUIStyle(EditorStyles.miniBoldLabel)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 10,
+                    normal = { textColor = new Color(0.95f, 0.95f, 0.95f, 0.95f) }
                 };
             }
 
@@ -81,6 +119,25 @@ namespace SceneVisualDiff
                 {
                     wordWrap = true,
                     fontSize = 12
+                };
+            }
+
+            if (_percentReadoutStyle == null)
+            {
+                _percentReadoutStyle = new GUIStyle(EditorStyles.miniBoldLabel)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 11,
+                    normal = { textColor = EditorStyles.label.normal.textColor }
+                };
+            }
+
+            if (_rollbackHintStyle == null)
+            {
+                _rollbackHintStyle = new GUIStyle(EditorStyles.miniLabel)
+                {
+                    alignment = TextAnchor.MiddleRight,
+                    normal = { textColor = new Color(0.75f, 0.72f, 0.72f, 0.95f) }
                 };
             }
         }
@@ -94,10 +151,16 @@ namespace SceneVisualDiff
 
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label($"Active Scene: {sceneLabel}", EditorStyles.miniLabel);
+                GUILayout.Label(
+                    new GUIContent($"Scene: {sceneLabel}", sceneLabel),
+                    EditorStyles.miniLabel);
                 GUILayout.FlexibleSpace();
 
-                bool newShowAll = GUILayout.Toggle(_showAllScenes, "All Scenes", EditorStyles.toolbarButton, GUILayout.Width(76f));
+                bool newShowAll = GUILayout.Toggle(
+                    _showAllScenes,
+                    new GUIContent("All Scenes", "Show snapshots from all scenes instead of only the active scene"),
+                    EditorStyles.toolbarButton,
+                    GUILayout.Width(76f));
                 if (newShowAll != _showAllScenes)
                 {
                     _showAllScenes = newShowAll;
@@ -109,57 +172,95 @@ namespace SceneVisualDiff
                     RefreshSnapshots(preserveSelection: true);
                 }
             }
+        }
 
-            EditorGUILayout.Space(4f);
+        private void DrawCaptureBar()
+        {
+            EditorGUILayout.Space(6f);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField("Note", GUILayout.Width(36f));
+                GUILayout.Space(4f);
+                EditorGUILayout.LabelField("Note", GUILayout.Width(34f));
                 _snapshotNote = EditorGUILayout.TextField(_snapshotNote);
 
+                GUILayout.Space(8f);
+                EditorGUILayout.LabelField(
+                    new GUIContent("Framing", "Framing anchor for Front / Back / Top / Perspective captures. Scene View tab always matches your exact Scene View camera."),
+                    GUILayout.Width(50f));
+                _framingMode = (CaptureFramingMode)EditorGUILayout.Popup(
+                    (int)_framingMode,
+                    FramingLabels,
+                    GUILayout.Width(130f));
+
+                GUILayout.Space(8f);
                 Color prevBg = GUI.backgroundColor;
-                GUI.backgroundColor = new Color(0.32f, 0.78f, 0.45f);
-                if (GUILayout.Button("Take Snapshot", GUILayout.Width(130f), GUILayout.Height(22f)))
+                GUI.backgroundColor = new Color(0.30f, 0.72f, 0.45f);
+                if (GUILayout.Button(
+                    new GUIContent("Take Snapshot", "Backup active scene and capture Scene View + 4 orbit angles"),
+                    GUILayout.Width(124f),
+                    GUILayout.Height(22f)))
                 {
                     HandleTakeSnapshot();
                 }
 
                 GUI.backgroundColor = prevBg;
+                GUILayout.Space(4f);
             }
         }
 
         private void DrawCompareControls()
         {
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(6f);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 if (_snapshots.Count == 0)
                 {
-                    EditorGUILayout.LabelField("No snapshots found yet. Click 'Take Snapshot' to capture the current scene.", EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField(
+                        "No snapshots found yet. Click 'Take Snapshot' to capture the current scene.",
+                        EditorStyles.miniLabel);
                     return;
                 }
 
+                SceneVisualDiffSnapshot beforeSnap = GetSelectedSnapshot(_beforeIndex);
+                SceneVisualDiffSnapshot afterSnap = GetSelectedSnapshot(_afterIndex);
+
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField("Before", GUILayout.Width(48f));
-                    _beforeIndex = EditorGUILayout.Popup(_beforeIndex, _snapshotLabels);
+                    string beforeTooltip = beforeSnap?.GetTooltip() ?? string.Empty;
+                    string afterTooltip = afterSnap?.GetTooltip() ?? string.Empty;
 
-                    GUILayout.Space(8f);
+                    GUILayout.Label(new GUIContent("Before", beforeTooltip), GUILayout.Width(44f));
+                    _beforeIndex = EditorGUILayout.Popup(
+                        _beforeIndex,
+                        _snapshotPopupItems,
+                        GUILayout.MinWidth(160f));
 
-                    EditorGUILayout.LabelField("After", GUILayout.Width(40f));
-                    _afterIndex = EditorGUILayout.Popup(_afterIndex, _snapshotLabels);
+                    GUILayout.Space(12f);
 
-                    GUILayout.Space(8f);
+                    GUILayout.Label(new GUIContent("After", afterTooltip), GUILayout.Width(36f));
+                    _afterIndex = EditorGUILayout.Popup(
+                        _afterIndex,
+                        _snapshotPopupItems,
+                        GUILayout.MinWidth(160f));
 
-                    SceneVisualDiffSnapshot beforeSnap = GetSelectedSnapshot(_beforeIndex);
+                    GUILayout.Space(24f);
+
                     bool canRollback = SceneVisualDiffStorage.HasValidBackup(beforeSnap);
-
                     using (new EditorGUI.DisabledScope(!canRollback))
                     {
                         Color prevBg = GUI.backgroundColor;
-                        GUI.backgroundColor = new Color(0.92f, 0.36f, 0.34f);
-                        if (GUILayout.Button("Rollback to Before", GUILayout.Width(136f), GUILayout.Height(20f)))
+                        GUI.backgroundColor = new Color(0.68f, 0.34f, 0.34f);
+
+                        string rollbackTooltip = beforeSnap != null
+                            ? $"Restore scene from:\n{beforeSnap.GetDisplayLabel()}\nScene: {beforeSnap.scenePath}"
+                            : "Select a valid Before snapshot to roll back.";
+
+                        if (GUILayout.Button(
+                            new GUIContent("Rollback to Before", rollbackTooltip),
+                            GUILayout.Width(134f),
+                            GUILayout.Height(21f)))
                         {
                             HandleRollback(beforeSnap);
                         }
@@ -167,13 +268,38 @@ namespace SceneVisualDiff
                         GUI.backgroundColor = prevBg;
                     }
                 }
+
+                EditorGUILayout.Space(2f);
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (_showAllScenes && (beforeSnap != null || afterSnap != null))
+                    {
+                        string sceneNames = $"Before scene: {beforeSnap?.sceneName ?? "-"}   |   After scene: {afterSnap?.sceneName ?? "-"}";
+                        EditorGUILayout.LabelField(sceneNames, EditorStyles.miniLabel);
+                    }
+                    else if (beforeSnap != null && !string.IsNullOrEmpty(beforeSnap.sceneName))
+                    {
+                        EditorGUILayout.LabelField($"Scene: {beforeSnap.sceneName}", EditorStyles.miniLabel);
+                    }
+
+                    GUILayout.FlexibleSpace();
+
+                    if (beforeSnap != null)
+                    {
+                        string targetText = $"Rollback target: {beforeSnap.GetDisplayLabel()}";
+                        GUILayout.Label(
+                            new GUIContent(targetText, beforeSnap.GetTooltip()),
+                            _rollbackHintStyle);
+                    }
+                }
             }
         }
 
         private void DrawAngleTabs()
         {
-            EditorGUILayout.Space(2f);
-            _selectedAngleIndex = GUILayout.Toolbar(_selectedAngleIndex, AngleTabLabels, GUILayout.Height(24f));
+            EditorGUILayout.Space(4f);
+            _selectedTabIndex = GUILayout.Toolbar(_selectedTabIndex, AngleTabLabels, GUILayout.Height(24f));
             EditorGUILayout.Space(4f);
         }
 
@@ -185,7 +311,7 @@ namespace SceneVisualDiff
                 GUILayout.ExpandWidth(true),
                 GUILayout.ExpandHeight(true));
 
-            EditorGUI.DrawRect(areaRect, new Color(0.11f, 0.11f, 0.12f, 1f));
+            EditorGUI.DrawRect(areaRect, new Color(0.10f, 0.11f, 0.12f, 1f));
 
             if (_snapshots.Count == 0)
             {
@@ -195,20 +321,22 @@ namespace SceneVisualDiff
 
             SceneVisualDiffSnapshot beforeSnap = GetSelectedSnapshot(_beforeIndex);
             SceneVisualDiffSnapshot afterSnap = GetSelectedSnapshot(_afterIndex);
-            CameraAngle selectedAngle = (CameraAngle)_selectedAngleIndex;
+            CameraAngle selectedAngle = TabAngles[Mathf.Clamp(_selectedTabIndex, 0, TabAngles.Length - 1)];
 
             Texture2D beforeTex = LoadAngleTexture(beforeSnap, selectedAngle);
             Texture2D afterTex = LoadAngleTexture(afterSnap, selectedAngle);
 
             if (beforeTex == null && afterTex == null)
             {
-                GUI.Label(areaRect, "Capture PNGs could not be loaded for the selected snapshot angle.", _centeredHintStyle);
+                string missingMsg = selectedAngle == CameraAngle.SceneView
+                    ? "Selected snapshots do not contain a 'Scene View' capture.\nSwitch to another tab or take a new snapshot."
+                    : "Capture PNGs could not be loaded for the selected snapshot angle.";
+                GUI.Label(areaRect, missingMsg, _centeredHintStyle);
                 return;
             }
 
-            // Fit 16:9 viewport inside available areaRect
             float targetAspect = (float)SceneVisualDiffCapture.CaptureWidth / SceneVisualDiffCapture.CaptureHeight;
-            Rect imageRect = FitAspectRect(areaRect, targetAspect, 8f);
+            Rect imageRect = FitAspectRect(areaRect, targetAspect, 10f);
 
             HandleViewportMouseInput(imageRect);
 
@@ -219,7 +347,7 @@ namespace SceneVisualDiff
             }
             else
             {
-                EditorGUI.DrawRect(imageRect, new Color(0.16f, 0.16f, 0.18f, 1f));
+                EditorGUI.DrawRect(imageRect, new Color(0.15f, 0.16f, 0.18f, 1f));
             }
 
             // 2. Draw Before image clipped to [0 .. _splitRatio] using GUI.BeginClip
@@ -232,60 +360,90 @@ namespace SceneVisualDiff
                 GUI.EndClip();
             }
 
-            // 3. Draw vertical split divider & handle
+            // 3. Subtle hairline divider & sleek handle
             float dividerX = imageRect.x + splitWidth;
-            EditorGUI.DrawRect(new Rect(dividerX - 1f, imageRect.y, 2f, imageRect.height), Color.white);
+            EditorGUI.DrawRect(new Rect(dividerX - 0.5f, imageRect.y, 1f, imageRect.height), new Color(1f, 1f, 1f, 0.82f));
 
-            Rect handleRect = new Rect(dividerX - 12f, imageRect.center.y - 16f, 24f, 32f);
-            EditorGUI.DrawRect(handleRect, new Color(0f, 0f, 0f, 0.75f));
-            GUI.Label(handleRect, "<>", _badgeStyle);
+            Rect handleBorder = new Rect(dividerX - 13f, imageRect.center.y - 14f, 26f, 28f);
+            EditorGUI.DrawRect(handleBorder, new Color(1f, 1f, 1f, 0.25f));
+            Rect handleRect = new Rect(dividerX - 12f, imageRect.center.y - 13f, 24f, 26f);
+            EditorGUI.DrawRect(handleRect, new Color(0.09f, 0.10f, 0.12f, 0.82f));
+            GUI.Label(handleRect, "‹›", _handleTextStyle);
 
-            // 4. Draw BEFORE / AFTER corner badges
-            DrawBadge(new Rect(imageRect.x + 10f, imageRect.y + 10f, 72f, 22f), "BEFORE", new Color(0.15f, 0.45f, 0.85f, 0.85f));
-            DrawBadge(new Rect(imageRect.xMax - 82f, imageRect.y + 10f, 72f, 22f), "AFTER", new Color(0.20f, 0.65f, 0.35f, 0.85f));
+            // 4. Translucent dark BEFORE / AFTER overlay badges
+            string beforeBadgeText = "BEFORE";
+            string afterBadgeText = "AFTER";
+            DrawOverlayBadge(
+                new Rect(imageRect.x + 12f, imageRect.y + 12f, 68f, 22f),
+                beforeBadgeText,
+                new Color(0.36f, 0.62f, 0.92f, 0.95f));
+            DrawOverlayBadge(
+                new Rect(imageRect.xMax - 80f, imageRect.y + 12f, 68f, 22f),
+                afterBadgeText,
+                new Color(0.38f, 0.78f, 0.54f, 0.95f));
 
-            // Show cursor hint over viewport
             EditorGUIUtility.AddCursorRect(imageRect, MouseCursor.SlideArrow);
         }
 
         private void DrawSliderFooter()
         {
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(8f);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Before (100%)", GUILayout.Width(92f)))
+                GUILayout.Space(8f);
+
+                if (GUILayout.Button(new GUIContent("Before", "Show 100% Before snapshot"), GUILayout.Width(64f), GUILayout.Height(20f)))
                 {
                     _splitRatio = 1f;
                 }
 
-                _splitRatio = EditorGUILayout.Slider(_splitRatio, 0f, 1f);
+                GUILayout.Space(10f);
 
-                if (GUILayout.Button("50 / 50", GUILayout.Width(60f)))
+                _splitRatio = GUILayout.HorizontalSlider(_splitRatio, 0f, 1f, GUILayout.ExpandWidth(true));
+
+                GUILayout.Space(10f);
+
+                int beforePercent = Mathf.RoundToInt(_splitRatio * 100f);
+                if (GUILayout.Button(
+                    new GUIContent($"{beforePercent}%", "Before coverage — click to reset to 50%"),
+                    _percentReadoutStyle,
+                    GUILayout.Width(44f),
+                    GUILayout.Height(20f)))
                 {
                     _splitRatio = 0.5f;
                 }
 
-                if (GUILayout.Button("After (100%)", GUILayout.Width(86f)))
+                GUILayout.Space(10f);
+
+                if (GUILayout.Button(new GUIContent("After", "Show 100% After snapshot"), GUILayout.Width(64f), GUILayout.Height(20f)))
                 {
                     _splitRatio = 0f;
                 }
+
+                GUILayout.Space(8f);
             }
 
             SceneVisualDiffSnapshot beforeSnap = GetSelectedSnapshot(_beforeIndex);
             SceneVisualDiffSnapshot afterSnap = GetSelectedSnapshot(_afterIndex);
             if (beforeSnap != null && afterSnap != null)
             {
+                EditorGUILayout.Space(4f);
                 string fallbackInfo = (beforeSnap.usedSceneViewFallback || afterSnap.usedSceneViewFallback)
-                    ? "  |  Scene View fallback used (no active Renderers)"
+                    ? "  ·  Scene View fallback used"
                     : string.Empty;
 
-                EditorGUILayout.LabelField(
-                    $"Before: {beforeSnap.id}   vs   After: {afterSnap.id}{fallbackInfo}",
-                    EditorStyles.miniLabel);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(8f);
+                    EditorGUILayout.LabelField(
+                        $"Before: {beforeSnap.id}   vs   After: {afterSnap.id}{fallbackInfo}",
+                        EditorStyles.centeredGreyMiniLabel);
+                    GUILayout.Space(8f);
+                }
             }
 
-            EditorGUILayout.Space(2f);
+            EditorGUILayout.Space(6f);
         }
 
         private void HandleViewportMouseInput(Rect imageRect)
@@ -343,7 +501,10 @@ namespace SceneVisualDiff
         {
             string previousAfterId = GetSelectedSnapshot(_afterIndex)?.id;
 
-            SceneVisualDiffSnapshot created = SceneVisualDiffCapture.TakeSnapshot(_snapshotNote, promptSaveIfDirty: true);
+            SceneVisualDiffSnapshot created = SceneVisualDiffCapture.TakeSnapshot(
+                _snapshotNote,
+                promptSaveIfDirty: true,
+                framingMode: _framingMode);
             if (created == null)
             {
                 return;
@@ -352,7 +513,6 @@ namespace SceneVisualDiff
             _snapshotNote = string.Empty;
             RefreshSnapshots(preserveSelection: false);
 
-            // Auto-select the newly captured snapshot as After, and the previous After (or next newest) as Before
             _afterIndex = 0;
             if (!string.IsNullOrEmpty(previousAfterId))
             {
@@ -374,9 +534,10 @@ namespace SceneVisualDiff
                 return;
             }
 
+            string noteText = string.IsNullOrEmpty(beforeSnap.note) ? "(no note)" : beforeSnap.note;
             bool confirmed = EditorUtility.DisplayDialog(
                 "Rollback Scene to Before Snapshot?",
-                $"This will overwrite:\n{beforeSnap.scenePath}\n\nwith backup from:\n{beforeSnap.timestamp} ({beforeSnap.id})\n\nAny unsaved changes in the current scene will be lost.",
+                $"Target snapshot:\n  {beforeSnap.GetDisplayLabel()}\n  Note: {noteText}\n  ID: {beforeSnap.id}\n\nThis will overwrite:\n  {beforeSnap.scenePath}\n\nAny unsaved changes in the current scene will be lost.",
                 "Rollback",
                 "Cancel");
 
@@ -411,10 +572,12 @@ namespace SceneVisualDiff
             }
 
             _snapshots.AddRange(SceneVisualDiffStorage.LoadAllSnapshots(filterPath));
-            _snapshotLabels = new string[_snapshots.Count];
+            _snapshotPopupItems = new GUIContent[_snapshots.Count];
             for (int i = 0; i < _snapshots.Count; i++)
             {
-                _snapshotLabels[i] = _snapshots[i].GetDisplayLabel();
+                _snapshotPopupItems[i] = new GUIContent(
+                    _snapshots[i].GetDisplayLabel(),
+                    _snapshots[i].GetTooltip());
             }
 
             if (_snapshots.Count == 0)
@@ -532,10 +695,18 @@ namespace SceneVisualDiff
             return new Rect(x, y, drawW, drawH);
         }
 
-        private void DrawBadge(Rect rect, string text, Color backgroundColor)
+        private void DrawOverlayBadge(Rect rect, string text, Color accentColor)
         {
-            EditorGUI.DrawRect(rect, backgroundColor);
-            GUI.Label(rect, text, _badgeStyle);
+            // Subtle outer border
+            EditorGUI.DrawRect(rect, new Color(1f, 1f, 1f, 0.16f));
+            // Translucent dark interior
+            Rect inner = new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f);
+            EditorGUI.DrawRect(inner, new Color(0.08f, 0.09f, 0.11f, 0.76f));
+            // Crisp left accent stripe
+            EditorGUI.DrawRect(new Rect(inner.x, inner.y, 2f, inner.height), accentColor);
+            // Label centered in remaining space
+            Rect textRect = new Rect(inner.x + 2f, inner.y, inner.width - 2f, inner.height);
+            GUI.Label(textRect, text, _badgeTextStyle);
         }
     }
 }
