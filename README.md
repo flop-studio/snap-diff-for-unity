@@ -49,7 +49,13 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
    *(Or omit `#v0.1.0-beta.2` to track the latest `main` branch.)*
 4. Click **Add**.
 
-### Option 2: Manual Drop-in
+### Option 2: Download `.unitypackage` (Releases)
+
+1. Download `UnitySnapDiff-v0.1.0-beta.2.unitypackage` from the [v0.1.0-beta.2 Release page](https://github.com/flop-studio/unity-snap-diff/releases/tag/v0.1.0-beta.2).
+2. In Unity, go to **Assets → Import Package → Custom Package...** and select the downloaded `.unitypackage` file.
+3. Click **Import**.
+
+### Option 3: Manual Drop-in
 
 Copy the `Editor/` folder into your Unity project under `Assets/UnitySnapDiff/Editor/`.
 
