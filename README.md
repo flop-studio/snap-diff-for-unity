@@ -1,8 +1,8 @@
-# Unity Scene Visual Diff
+# Unity Snap Diff
 
 **Visual before/after scene diff & one-click rollback tool for Unity AI workflows.**
 
-When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify your Unity scenes, text-based YAML diffs rarely tell you whether lighting broke, objects drifted, or the layout collapsed. **Unity Scene Visual Diff** is an ultra-lightweight, Editor-only safety net that automatically captures 5 camera views before and after changes, lets you scrub between them with a live split-slider inside the Unity Editor, and rolls back the scene in one click if something breaks.
+When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify your Unity scenes, text-based YAML diffs rarely tell you whether lighting broke, objects drifted, or the layout collapsed. **Unity Snap Diff** is an ultra-lightweight, Editor-only safety net that automatically captures 5 camera views before and after changes, lets you scrub between them with a live split-slider inside the Unity Editor, and rolls back the scene in one click if something breaks.
 
 > **Current Version:** `v0.1.0-beta.2` (Beta)  
 > **Compatibility:** Unity 2022.3 LTS / Unity 6 (URP & Built-in Render Pipeline)
@@ -13,7 +13,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 <img width="718" height="606" alt="v01" src="https://github.com/user-attachments/assets/ffc5f2ff-2f98-41b6-9705-e95a58b25400" />
 
 <!-- Uncomment and replace once demo GIF is added:
-![Unity Scene Visual Diff Demo](docs/demo.gif)
+![Unity Snap Diff Demo](docs/demo.gif)
 -->
 
 ---
@@ -51,7 +51,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 
 ### Option 2: Manual Drop-in
 
-Copy the `Editor/` folder into your Unity project under `Assets/UnitySceneVisualDiff/Editor/`.
+Copy the `Editor/` folder into your Unity project under `Assets/UnitySnapDiff/Editor/`.
 
 ---
 
