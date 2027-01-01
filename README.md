@@ -51,7 +51,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 
 ### Option 2: Download `.unitypackage` (Releases)
 
-1. Download `UnitySnapDiff-v0.1.0-beta.2.unitypackage` from the [v0.1.0-beta.2 Release page](https://github.com/flop-studio/snap-diff-for-unity/releases/tag/v0.1.0-beta.2).
+1. Download `SnapDiffForUnity-v0.1.0-beta.2.unitypackage` from the [v0.1.0-beta.2 Release page](https://github.com/flop-studio/snap-diff-for-unity/releases/tag/v0.1.0-beta.2).
 2. In Unity, go to **Assets → Import Package → Custom Package...** and select the downloaded `.unitypackage` file.
 3. Click **Import**.
 
