@@ -10,8 +10,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 ---
 
 ## Demo
-
-*Demo GIF coming soon — Take Snapshot → AI modifies scene → Compare 5 views with Before/After slider → One-click Rollback.*
+<img width="718" height="606" alt="v01" src="https://github.com/user-attachments/assets/ffc5f2ff-2f98-41b6-9705-e95a58b25400" />
 
 <!-- Uncomment and replace once demo GIF is added:
 ![Unity Scene Visual Diff Demo](docs/demo.gif)
