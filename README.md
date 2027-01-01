@@ -1,8 +1,8 @@
-# Unity Snap Diff
+# Snap Diff for Unity
 
 **Visual before/after scene diff & one-click rollback tool for Unity AI workflows.**
 
-When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify your Unity scenes, text-based YAML diffs rarely tell you whether lighting broke, objects drifted, or the layout collapsed. **Unity Snap Diff** is an ultra-lightweight, Editor-only safety net that automatically captures 5 camera views before and after changes, lets you scrub between them with a live split-slider inside the Unity Editor, and rolls back the scene in one click if something breaks.
+When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify your Unity scenes, text-based YAML diffs rarely tell you whether lighting broke, objects drifted, or the layout collapsed. **Snap Diff for Unity** is an ultra-lightweight, Editor-only safety net that automatically captures 5 camera views before and after changes, lets you scrub between them with a live split-slider inside the Unity Editor, and rolls back the scene in one click if something breaks.
 
 > **Current Version:** `v0.1.0-beta.2` (Beta)  
 > **Compatibility:** Unity 2022.3 LTS / Unity 6 (URP & Built-in Render Pipeline)
@@ -13,7 +13,7 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 <img width="718" height="606" alt="v01" src="https://github.com/user-attachments/assets/ffc5f2ff-2f98-41b6-9705-e95a58b25400" />
 
 <!-- Uncomment and replace once demo GIF is added:
-![Unity Snap Diff Demo](docs/demo.gif)
+![Snap Diff for Unity Demo](docs/demo.gif)
 -->
 
 ---
@@ -44,20 +44,20 @@ When AI coding agents (Antigravity, Codex, Claude Code, Cursor, etc.) modify you
 2. Click the **`+`** button in the top-left corner and select **Add package from git URL...**.
 3. Paste the pinned release URL (`v0.1.0-beta.2`):
    ```text
-   https://github.com/flop-studio/unity-snap-diff.git#v0.1.0-beta.2
+   https://github.com/flop-studio/snap-diff-for-unity.git#v0.1.0-beta.2
    ```
    *(Or omit `#v0.1.0-beta.2` to track the latest `main` branch.)*
 4. Click **Add**.
 
 ### Option 2: Download `.unitypackage` (Releases)
 
-1. Download `UnitySnapDiff-v0.1.0-beta.2.unitypackage` from the [v0.1.0-beta.2 Release page](https://github.com/flop-studio/unity-snap-diff/releases/tag/v0.1.0-beta.2).
+1. Download `UnitySnapDiff-v0.1.0-beta.2.unitypackage` from the [v0.1.0-beta.2 Release page](https://github.com/flop-studio/snap-diff-for-unity/releases/tag/v0.1.0-beta.2).
 2. In Unity, go to **Assets → Import Package → Custom Package...** and select the downloaded `.unitypackage` file.
 3. Click **Import**.
 
 ### Option 3: Manual Drop-in
 
-Copy the `Editor/` folder into your Unity project under `Assets/UnitySnapDiff/Editor/`.
+Copy the `Editor/` folder into your Unity project under `Assets/SnapDiffForUnity/Editor/`.
 
 ---
 
@@ -85,3 +85,5 @@ See [ROADMAP.md](ROADMAP.md) for planned features (`v0.2` pixel diff highlight, 
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+
+*This project is not affiliated with or endorsed by Unity Technologies.*

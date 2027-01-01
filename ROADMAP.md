@@ -1,4 +1,4 @@
-# Roadmap — Unity Snap Diff
+# Roadmap — Snap Diff for Unity
 
 ## `v0.1` — MVP (Current: `v0.1.0-beta.2`)
 Ultra-lightweight visual safety net for AI-assisted Unity scene editing.
