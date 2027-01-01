@@ -1,7 +1,7 @@
 {
   "name": "com.scenevisualdiff.editor",
   "version": "0.1.0-beta.2",
-  "displayName": "Unity Scene Visual Diff",
+  "displayName": "Unity Snap Diff",
   "description": "Visual before/after scene diff & one-click rollback tool for Unity AI workflows.",
   "unity": "2022.3",
   "keywords": [
@@ -14,7 +14,11 @@
     "ai-workflow"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flop-studio/unity-snap-diff.git"
+  },
   "author": {
-    "name": "Unity Scene Visual Diff Contributors"
+    "name": "Unity Snap Diff Contributors"
   }
 }

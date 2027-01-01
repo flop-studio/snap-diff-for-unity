@@ -1,11 +1,11 @@
-# Roadmap — Unity Scene Visual Diff
+# Roadmap — Unity Snap Diff
 
-## `v0.1` — MVP (Current: `v0.1.0-beta.1`)
+## `v0.1` — MVP (Current: `v0.1.0-beta.2`)
 Ultra-lightweight visual safety net for AI-assisted Unity scene editing.
 - [x] One-click scene backup into `Library/SceneVisualDiff/<snapshot_id>/backup.unity`
-- [x] Automatic 4-angle capture (`Front`, `Back`, `Top`, `Perspective`) at `1024x576` PNG based on scene `Renderer` bounds
+- [x] Automatic 5-angle capture (`Scene View`, `Front`, `Back`, `Top`, `Perspective`) at `1024x576` PNG with `Scene View Pivot` and `Smart Bounds` framing modes
 - [x] Scene View camera fallback for empty / renderer-less scenes
-- [x] EditorWindow (`Tools/Scene Visual Diff`) with 4-angle tab switcher and real-time Before/After split slider
+- [x] EditorWindow (`Tools/Scene Visual Diff`) with 5-angle tab switcher and real-time Before/After split slider
 - [x] One-click Rollback with confirmation dialog and automatic scene reload
 - [x] Unity 6 URP & Built-in Render Pipeline compatibility
 
@@ -24,6 +24,11 @@ Faster inspection and shareable visual proof of changes.
 Zero-friction safety guardrails built directly into AI workflows.
 - [ ] **MCP / CLI Hooks**: Allow AI agents (Antigravity, Codex, Claude Code, etc.) to trigger `TakeSnapshot`, `Compare`, and `Rollback` automatically before and after scene edits
 - [ ] **Visual Regression Warnings**: Configurable pixel-change threshold alerts when an edit unexpectedly alters framing, lighting, or geometry
+
+---
+
+## `v0.4` / Future — Advanced Recovery
+Exploratory enhancements considered after the core MCP/AI workflow is stable.
 - [ ] **Partial Rollback**: Restore selected GameObjects or sub-hierarchies from a snapshot instead of reverting the entire scene
 
 ---
